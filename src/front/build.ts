@@ -86,7 +86,7 @@ build<HTMLElement>('[data-tree-list]', anchor => {
 		}
 		const x   = lanePosition(lane)
 		const top = ((line === 'down') || (line === 'start-down')) ? '50%' : '0'
-		const end = ((line === 'up') || (line === 'start-up')) ? '50%' : '100%'
+		const end = ((line === 'up')   || (line === 'start-up'))   ? '50%' : '100%'
 		group.replaceChildren(segment(x, top, x, end))
 		if ((line === 'branch') || (line === 'down') || (line === 'up')) {
 			group.append(segment(x, '50%', lanePosition(lane + 1), '50%'))

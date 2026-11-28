@@ -1,240 +1,181 @@
-# Spécification de tree-list
-Ce document couvre la représentation dans List et la recette commune. La spécification de tree-property
-décrit la déclaration du parent, le stockage des chemins et leur maintenance.
+# tree-list specification
 
-Les sections numérotées reprennent le cahier initial. L’intégration actuelle prend aussi en charge Nested Set,
-ajouté au périmètre de tree-property après la rédaction du cahier.
+[Version française](specification.fr.md)
 
-## 7. Package @itrocks/tree-list
+This document covers rendering in List and shared acceptance testing. The tree-property specification
+covers the parent declaration and how paths are stored and maintained.
 
-### 7.1. Extension optionnelle de List
+The numbered sections reflect the original brief. The current integration also supports Nested Set,
+which was added to the scope of tree-property after the brief was written.
 
-Le package `@itrocks/tree-list` vient étendre `@itrocks/list`.
+## 7. The `@itrocks/tree-list` package
 
-La fonctionnalité arborescente ne doit pas être intégrée directement dans le cœur de `@itrocks/list`.
+### 7.1. Optional List extension
 
-Privilégier les mécanismes d'extension existants.
+`@itrocks/tree-list` extends `@itrocks/list` through its existing extension points. Keep the tree
+feature outside List's core. Any required changes to List must be minimal, generic and independent of
+trees, available to other extensions and transparent to ordinary lists. Lists without tree columns
+must retain their usual behaviour.
 
-Si des modifications de `@itrocks/list` sont indispensables, elles doivent être :
+### 7.2. Column selection
 
-- Minimales.
-- Génériques.
-- Indépendantes de la notion d'arborescence.
-- Utilisables par d'autres extensions si nécessaire.
-- Sans incidence sur le comportement habituel des listes.
+A property decorated with `Tree` must be available in the column selector like any other business
+property. Users select it explicitly. The parent relation remains an ordinary property with its usual
+display behaviour.
 
-Une liste ne contenant aucune colonne arborescente doit continuer à fonctionner exactement comme auparavant.
+A list can show the parent object column, the graphical tree column and other properties together.
+The tree column displays the hierarchy in place of the raw materialised path.
 
-### 7.2. Sélection des colonnes
+### 7.3. Graphical representation
 
-Une propriété décorée par `Tree` doit pouvoir être sélectionnée comme colonne d'une liste, au même titre que les autres propriétés de l'objet métier.
+The tree column uses indentation, vertical lines, elbows and junctions to connect objects at the
+appropriate levels. Keep the display simple, readable and consistent with the existing it.rocks
+interface.
 
-Aucun ajout automatique de cette colonne n'est demandé.
-
-La propriété parent reste une propriété ordinaire, pouvant être affichée dans sa propre colonne avec son comportement habituel.
-
-Il doit donc être possible d'afficher simultanément :
-
-- La colonne parent, présentant l'objet parent.
-- La colonne arborescente, présentant graphiquement la hiérarchie.
-- Les autres propriétés de l'objet.
-
-La colonne arborescente ne doit pas afficher la valeur technique brute du chemin matérialisé.
-
-### 7.3. Représentation graphique
-
-La colonne arborescente représente la hiérarchie au moyen :
-
-- D'une indentation correspondant aux niveaux représentés.
-- De lignes verticales.
-- De coudes et d'embranchements reliant graphiquement les objets.
-
-La représentation doit être sobre, lisible et cohérente avec l'interface existante d'IT.rocks.
-
-Le trait horizontal rejoint un petit losange centré sur le départ du trait vertical des enfants. Le texte
-`@Representative` de l’objet suit le losange dans la même cellule.
+A horizontal line meets a small diamond centred where the vertical line for children begins. The
+object's `@Representative` label follows the diamond in the same cell.
 
 ```text
 Tree
-◆ Projet A
-├──◆ Fonctionnalité A
+◆ Project A
+├──◆ Feature A
 │  ├──◆ Ticket A.1
 │  └──◆ Ticket A.2
-└──◆ Fonctionnalité B
+└──◆ Feature B
    └──◆ Ticket B.1
-◆ Projet B
-└──◆ Fonctionnalité C
+◆ Project B
+└──◆ Feature C
 ```
 
-Chaque cellule active contient un SVG. La bordure inférieure est conservée sur la dernière ligne affichée.
+Each active cell contains an SVG. The last displayed row retains its bottom border.
 
-### 7.4. Activation du rendu arborescent
+### 7.4. Activating tree rendering
 
-Le rendu arborescent suit l'ordre de tri courant de la liste.
+Rendering follows the current list order. Clicking the tree column header uses List's usual sort
+mechanism.
 
-Le clic sur l'en-tête de cette colonne utilise le mécanisme de tri habituel de List.
+With another property as the sort key, connect a child to its direct parent when the parent is in
+the row immediately above or below it. A parent can connect to both neighbours.
 
-Lorsque l'utilisateur trie la liste selon une autre propriété, un enfant est relié à son parent direct si
-celui-ci occupe la ligne immédiatement au-dessus ou au-dessous. Un parent peut être relié à ses deux voisins.
+### 7.5. Sort direction
 
-### 7.5. Direction du tri
+Use List's standard ascending and descending sort behaviour. In ascending order, parents appear
+before descendants. Descending order reverses the whole tree, so descendants appear before parents.
+The graphic must follow that reversal.
 
-Utiliser le fonctionnement standard du tri ascendant et descendant de List.
+Sorting siblings in reverse while keeping parents first is outside the first release.
 
-En tri ascendant, les parents précèdent leurs descendants.
+### 7.6. Multiple tree columns
 
-En tri descendant, l'intégralité de l'ordre arborescent est inversée. Les descendants précèdent donc leurs parents.
+A list may contain columns for several independent trees. Each tree column draws its own branches
+from the loaded rows.
 
-Le rendu graphique doit s'adapter à cette inversion.
+## 8. Search and filtering
 
-Ne pas introduire de traitement spécifique visant à inverser uniquement l'ordre des frères tout en conservant les parents avant leurs descendants.
+Preserve List's existing search and filter behaviour. Each result must satisfy the criteria in its
+own right. Parents, other ancestors, descendants and siblings appear only when they match.
 
-Cette simplification est volontaire pour la première version.
+Draw links between objects present in the results. Keep milestones, checkpoints, special grouping and
+selective ancestor retrieval outside the scope. The implementation may choose how to represent
+missing levels, provided the display stays legible and avoids suggesting a relationship to an absent
+parent.
 
-### 7.6. Plusieurs colonnes arborescentes
+## 9. Continuous scrolling
 
-Une liste peut contenir plusieurs colonnes correspondant à différentes arborescences.
+Keep it.rocks' existing incremental loading as the user scrolls. A tree may span several batches,
+and its branches must stay visually continuous across batch boundaries.
 
-Chaque colonne arborescente affiche ses propres embranchements à partir des lignes chargées.
+Where necessary, pass the additional information needed to resume rendering. If compatible with the
+existing loader, the last object's path and optionally its identifier can serve as a continuation
+point. The browser may retain useful information from previous rows. It may also need to know which
+branches continue beyond the last loaded result.
 
-## 8. Recherche et filtrage
+Use the existing feed and load the rows needed for display. Compute and transmit additional
+information only when tree rendering needs it.
 
-Conserver strictement le comportement existant des recherches et des filtres de List.
+## 10. Scope of the first release
 
-Ne jamais ajouter automatiquement aux résultats :
+The first release covers graphical tree rendering in lists. The following are outside the original
+scope.
 
-- Les parents des objets trouvés.
-- Leurs autres ancêtres.
-- Leurs descendants.
-- Leurs frères.
+- Expanding and collapsing branches or loading children on expansion.
+- Drag-and-drop moves.
+- Manual sibling ordering independent of the business sort.
+- Automatic ancestor inclusion in search results.
+- Hierarchical milestones and checkpoints.
+- Reversing only sibling order for descending sorts.
+- Implicit or virtual properties on business classes.
+- Multiple tree algorithms.
+- Generic infrastructure for dynamic algorithm selection.
 
-Un objet parent ne doit apparaître dans les résultats que s'il satisfait lui-même aux critères de recherche.
+Keep unused abstractions and infrastructure out of the implementation.
 
-Représenter les relations hiérarchiques entre les objets effectivement présents dans les résultats.
+## 11.2. tree-list tests
 
-Ne pas dessiner de liaison fictive vers un parent absent.
+Cover the following cases.
 
-Ne pas introduire de mécanisme de jalons, de checkpoints, de regroupement spécial ou de remontée sélective des ancêtres.
+- A list with ordinary columns only, a tree column under another sort and a list sorted by tree.
+- Ascending and descending sorts and changes of sort column.
+- Search results that exclude some parents or include only deep rows.
+- Several tree columns in one list.
+- Continuous branch rendering across several result batches.
+- Regression checks for ordinary list behaviour.
 
-Le traitement graphique exact des niveaux manquants est laissé à l'implémentation. Il doit rester simple, lisible et ne pas suggérer de relations parent-enfant inexistantes.
+## 13. Acceptance criteria
 
-## 9. Défilement continu
+The feature is operational when a developer can do the following.
 
-Les listes d'IT.rocks utilisent un mécanisme de chargement progressif des résultats lors du défilement, et non une pagination classique avec des pages numérotées.
+1. Declare a parent relation on a business class.
+2. Declare the associated tree property with `Tree`.
+3. Store and maintain the property automatically in MySQL.
+4. Add the property as a list column.
+5. Click its header to display a tree in business sort order.
+6. Reverse the sort using List's usual behaviour.
+7. Sort on another column and keep direct links between neighbouring rows.
+8. Filter the results while keeping only matching objects.
+9. Scroll through a large list with continuous branch lines across batches.
+10. Change the hierarchy while preserving tree data consistency.
 
-Conserver ce fonctionnement.
+Deliver this through two optional packages, with minimal framework changes, readable code and few
+abstractions.
 
-Une arborescence peut commencer dans un lot de résultats et se poursuivre dans un lot chargé ultérieurement.
+## Integration design
 
-Le rendu doit assurer la continuité graphique des embranchements entre ces différents lots.
+- `@itrocks/list` provides a generic extension point for the initial list, feed and cells added through
+  the selector. `@itrocks/tree-list` activates it separately. List handles searches, scope restrictions,
+  sorting controls and batches. When tree is the primary sort, the query orders by the tree value and
+  identifier in the same direction. Non-empty tree values are unique, and transient null values follow
+  identifier order. This order lets the database consider the tree index without adding a second
+  business sort property. [Activation](dependencies.md) · [Server rendering](../src/tree-list.ts)
+- The geometry data comes from `@itrocks/tree-property`. Each active cell's SVG carries the opaque
+  object key, parent key and depth. The browser decodes the URI-encoded keys and connects each child to
+  its direct parent. List also provides a `ReflectPropertyPath` bound to the row object for rendering the
+  `@Representative` label. [Server rendering](../src/tree-list.ts) · [Browser rendering](../src/front/build.ts)
+- Materialized Path and Nested Set share the same geometry. The drawing uses row order, depth and
+  parent keys. A Nested Set key can be independent of its ancestors' keys, so branch continuity
+  requires no shared prefix. List settings remain valid after reconstruction in the other format.
+  [Branch drawing](../src/front/tree-lines.ts)
+- In ascending order, a later child can extend a branch that started in an earlier batch. In
+  descending order, lines appear when the corresponding parent loads. The browser uses List's feed
+  batches for these updates. With another sort, it compares each row with its predecessor, including
+  across batch boundaries. [Branch drawing](../src/front/tree-lines.ts)
 
-Lorsque cela est nécessaire, transmettre les informations complémentaires permettant de reprendre correctement la représentation de l'arborescence.
+## Critical review
 
-Le chemin du dernier objet chargé, éventuellement accompagné de son identifiant, peut servir de référence pour reprendre le chargement si cette approche est compatible avec les mécanismes existants.
-
-Le navigateur peut conserver les informations utiles provenant des lignes précédemment chargées.
-
-Il peut également être nécessaire de fournir une information indiquant quelles branches se poursuivent au-delà du dernier résultat actuellement chargé.
-
-Ne pas charger l'intégralité de l'arborescence uniquement pour calculer son rendu graphique.
-
-Ne pas remplacer le mécanisme existant de chargement progressif par un mécanisme spécifique aux arborescences.
-
-Les éventuelles informations complémentaires ne doivent être calculées et transmises que lorsque la représentation arborescente est effectivement nécessaire.
-
-## 10. Périmètre de la première version
-
-La première version est limitée à la représentation graphique des arborescences dans les listes.
-
-Les fonctionnalités suivantes sont explicitement hors périmètre :
-
-- Dépliage et repliage des branches.
-- Chargement des enfants à la demande par dépliage.
-- Déplacement des objets par glisser-déposer.
-- Réorganisation manuelle des frères indépendamment de l'ordre de tri métier.
-- Ajout automatique des ancêtres aux résultats de recherche.
-- Jalons et checkpoints hiérarchiques.
-- Inversion du seul ordre des frères lors d'un tri descendant.
-- Création de propriétés implicites ou virtuelles dans les classes métier.
-- Implémentation de plusieurs algorithmes arborescents.
-- Infrastructure générique de sélection dynamique d'algorithmes.
-
-Ne pas anticiper leur implémentation par l'ajout d'abstractions ou de mécanismes inutilisés.
-
-## 11.2. Tests de tree-list
-
-Couvrir notamment :
-
-- Une liste sans colonne arborescente.
-- Une liste contenant une colonne arborescente non utilisée pour le tri.
-- Une liste triée selon une arborescence.
-- Le tri ascendant.
-- Le tri descendant.
-- Le changement de colonne de tri.
-- Une recherche excluant certains parents.
-- Une recherche ne retournant que des objets profonds.
-- Plusieurs colonnes arborescentes dans une même liste.
-- La continuité graphique entre plusieurs lots de résultats.
-- L'absence de régression du fonctionnement habituel des listes.
-
-## 13. Critères d'acceptation
-
-La fonctionnalité est considérée comme opérationnelle lorsqu'un développeur peut :
-
-1. Déclarer une relation parent dans une classe métier.
-2. Déclarer une propriété arborescente associée au moyen du décorateur `Tree`.
-3. Obtenir son stockage et sa maintenance automatique dans MySQL.
-4. Ajouter cette propriété comme colonne d'une liste.
-5. Cliquer sur son en-tête pour obtenir une représentation arborescente respectant l'ordre de tri métier.
-6. Inverser le tri en utilisant le comportement habituel de List.
-7. Trier selon une autre colonne et conserver les liens directs entre lignes voisines.
-8. Filtrer les résultats sans apparition d'objets supplémentaires.
-9. Parcourir une liste importante par défilement continu sans rupture graphique des embranchements.
-10. Modifier la hiérarchie des objets sans compromettre la cohérence des données arborescentes.
-
-L'ensemble doit être obtenu avec deux packages optionnels, un minimum de modifications du framework existant, un code lisible et un nombre minimal d'abstractions.
-
-## Intégration retenue
-
-- `@itrocks/list` fournit un point d’extension générique appelé pour la liste initiale, le flux de défilement et
-  les cellules ajoutées par le sélecteur. `@itrocks/tree-list` l’active séparément. Les recherches, leurs restrictions,
-  l’interface de tri et les lots restent gérés par List. Quand le tri arborescent mène, la requête ordonne selon
-  la valeur arborescente puis l’identifiant, tous deux dans le même sens. Les valeurs arborescentes non vides sont
-  uniques et les valeurs nulles transitoires suivent l’ordre des identifiants. Cet ordre vise à permettre au moteur
-  d’exploiter l’index d’arborescence au lieu de trier tous les résultats par une seconde propriété métier.
-  [Activation](dependencies.md) · [Rendu serveur](../src/tree-list.ts)
-- Les données géométriques viennent de `@itrocks/tree-property`. Le SVG de chaque cellule active porte la clé
-  opaque de l’objet, celle du parent et la profondeur. Le navigateur décode les clés URI et relie les enfants à
-  leurs parents directs. List fournit aussi un `ReflectPropertyPath` lié à l’instance de la ligne pour afficher
-  son texte `@Representative`.
-  [Rendu serveur](../src/tree-list.ts) · [Rendu navigateur](../src/front/build.ts)
-- La géométrie est commune à Materialized Path et Nested Set. Elle s’appuie sur l’ordre des lignes, la profondeur
-  et les clés de parent. Une clé Nested Set peut être indépendante de celle de ses ancêtres. La continuité des
-  traits ne suppose donc aucune correspondance entre préfixes. Aucun réglage List ne change après la
-  reconstruction dans l’autre format. [Calcul des traits](../src/front/tree-lines.ts)
-- En tri ascendant, le parent précède ses enfants. Un enfant chargé ultérieurement peut prolonger la branche dans
-  un lot antérieur. En tri descendant, les traits apparaissent dès que le parent correspondant est chargé. Le
-  navigateur utilise les lots de List, sans requête supplémentaire. Quand une autre colonne pilote le tri,
-  le navigateur compare chaque ligne à la précédente, y compris à la jonction de deux lots. [Calcul des traits](../src/front/tree-lines.ts)
-
-## Relecture critique
-
-- **Continuité pendant des modifications.** Le chargement de List repose sur un décalage dans les résultats.
-  Des créations, suppressions ou déplacements entre deux lots peuvent modifier l’ensemble parcouru. La continuité
-  est à vérifier sur un parcours stable. Une éventuelle garantie de navigation sur un instantané demanderait une
-  décision distincte concernant List.
-- **Coût des derniers lots.** Sur le jeu d’essai de 60 000 lignes, le moteur a utilisé l’index arborescent pour le
-  premier lot de 50 lignes. Au décalage 59 950, le plan a parcouru puis trié les 60 000 lignes. Cette observation
-  concerne le plan de la requête SQL et mérite d’être reproduite pour les deux formats et avec les filtres usuels.
-- **Capacité des listes longues.** Les traits sont traités au fil des lots, le navigateur conserve le tableau comme
-  pour les autres listes. Les liens entre lignes utilisent un index en mémoire des clés déjà chargées en ascendant
-  et des enfants en attente de leur parent en descendant. Avec un autre tri, il suffit de mémoriser la
-  dernière ligne de chaque colonne arborescente. Sur un même lot chargé avec les deux formats, comparer les
-  traits, le temps du premier affichage, du chargement des lots et la mémoire du navigateur. Ajouter une recherche
-  qui ne retient que des lignes profondes, ainsi qu’une branche dont le parent arrive dans un lot ultérieur.
-- **Colonnes imbriquées.** La géométrie représente l’arborescence de la classe listée. Le sélecteur générique peut
-  également proposer une propriété arborescente traversant une relation, avec des chemins répétés entre plusieurs
-  objets de la liste. Vérifier dans la recette que ces colonnes ne dessinent pas de rattachements trompeurs.
-- **Profondeur à l’écran.** L’indentation augmente avec la profondeur de stockage, y compris après un filtrage qui
-  écarte des parents. Tester la largeur occupée et l’accès au sujet d’un objet très profond, sur un écran étroit
-  comme sur un écran large.
+- **Continuity during edits.** List's feed uses result offsets. Inserts, deletes or moves between
+  batches can change the results being traversed. Verify continuity on a stable result set.
+  Snapshot-based navigation would require a separate decision for List.
+- **Cost of late batches.** On the 60,000-row test dataset, the database used the tree index for the
+  first batch of 50 rows. At offset 59,950, it scanned and sorted all 60,000 rows. Reproduce the SQL
+  plans for both storage formats and with the usual filters.
+- **Capacity of long lists.** The browser keeps the table as it does for ordinary lists and draws
+  lines as batches arrive. Ascending order uses an in-memory index of loaded keys, and descending
+  order tracks children awaiting their parent. With another sort, only the last row of each tree
+  column needs to be retained for linking. Compare rendering, time to first display, batch loading
+  and browser memory with the same batch in each format. Include a search that keeps only deep
+  rows and a branch whose parent arrives in a later batch.
+- **Nested columns.** Geometry represents the hierarchy of the class being listed. The generic
+  selector may offer a tree property reached through a relation, with repeated paths across rows.
+  Check that these columns avoid drawing misleading links.
+- **Depth on screen.** Indentation grows with stored depth, including when filters remove parents.
+  Check the width used and access to a deep object's subject on both narrow and wide screens.

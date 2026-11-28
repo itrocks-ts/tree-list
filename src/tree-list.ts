@@ -21,7 +21,7 @@ function treeColumnsView(type: Type, primarySort?: Readonly<[string, boolean]>):
 
 	const [path, reverse] = primarySort ?? []
 	const active          = path && !path.includes('.') && (treeOf(type, path) !== undefined)
-	let   fields: string[] | { projected: string[] } | undefined
+	let   fields:         string[] | { projected: string[] } | undefined
 
 	return {
 		objectFields: ({ name }) => {

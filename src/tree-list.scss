@@ -38,7 +38,8 @@ table.objects > tbody > tr > td:has(> svg[data-tree-list-key]) {
 	}
 }
 
-table.objects > tbody > tr > :nth-child(1 of td:not([hidden]):has(> svg[data-tree-list-key]) ~ :not([hidden])) {
+// WebStorm misparses a type selector immediately after `of`.
+table.objects > tbody > tr > :nth-child(1 of :is(td:not([hidden]):has(> svg[data-tree-list-key]) ~ :not([hidden]))) {
 	border-inline-start: 1px solid #d8d8d8;
 }
 

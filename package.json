@@ -37,6 +37,7 @@
 		"cjs",
 		"config.yaml",
 		"docs/dependencies.md",
+		"docs/specification.fr.md",
 		"docs/specification.md",
 		"tree-lines.js",
 		"tree-list.css",
@@ -65,5 +66,5 @@
 		"build:front": "tsc -p src/front/tsconfig.json",
 		"test": "npm run build && node --test --test-isolation=none test/*.test.mjs"
 	},
-	"version": "0.1.0"
+	"version": "0.1.1"
 }
