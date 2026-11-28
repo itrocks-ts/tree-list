@@ -1,0 +1,13 @@
+# Dependency configuration
+
+Installing the package enables tree columns through the composition declared in its `config.yaml`.
+
+```yaml
+compose:
+  '@itrocks/list': .
+```
+
+Configure [@itrocks/tree-property](https://github.com/itrocks-ts/tree-property) to maintain the stored path values.
+With a primary tree sort, List puts the unique paths first and uses the record identifier in the same direction
+to break ties between empty values. It uses its standard query, filters and feed, with representative fields
+projected in the same query when available. Table events update tree lines as rows or columns are loaded.

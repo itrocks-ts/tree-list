@@ -1,0 +1,47 @@
+table.objects:has(> tbody > tr > td > svg[data-tree-list-key]) > thead {
+	position: relative;
+	z-index: 1;
+}
+
+table.objects > tbody > tr > td:has(> svg[data-tree-list-key]) {
+	--tree-list-width: calc(var(--tree-list-level, 0) * .8rem + 12px);
+	padding-inline-start: calc(.6em + var(--tree-list-width));
+	position: relative;
+
+	&:nth-child(n + 2 of :not([hidden], .select)) {
+		border-inline-start: 1px solid #d8d8d8;
+	}
+
+	> svg[data-tree-list-key] {
+		color: #808080;
+		height: 100%;
+		inset-block-start: 0;
+		inset-inline-start: .6em;
+		pointer-events: none;
+		position: absolute;
+		width: var(--tree-list-width);
+
+		> * {
+			transform: translateX(4px);
+		}
+
+		line {
+			stroke: currentColor;
+		}
+
+		rect {
+			fill: currentColor;
+			transform: translate(calc(4px - 50%), -50%) rotate(45deg);
+			transform-box: fill-box;
+			transform-origin: center;
+		}
+	}
+}
+
+table.objects > tbody > tr > :nth-child(1 of td:not([hidden]):has(> svg[data-tree-list-key]) ~ :not([hidden])) {
+	border-inline-start: 1px solid #d8d8d8;
+}
+
+table.objects > tbody > tr:not(:nth-last-child(1 of :not([hidden]))) > td:has(> svg[data-tree-list-key]) {
+	border-block-end: 0;
+}

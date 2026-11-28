@@ -1,0 +1,69 @@
+{
+	"author": {
+		"name": "Baptiste Pillot",
+		"email": "baptiste@pillot.fr"
+	},
+	"dependencies": {
+		"@itrocks/build": "latest",
+		"@itrocks/class-type": "latest",
+		"@itrocks/class-view": "latest",
+		"@itrocks/list": "latest",
+		"@itrocks/sort": "latest",
+		"@itrocks/storage": "latest",
+		"@itrocks/tree-property": "latest",
+		"@itrocks/uses": "latest"
+	},
+	"description": "Displays recursive object hierarchies in list columns",
+	"devDependencies": {
+		"@itrocks/class-file": "latest",
+		"@itrocks/compose": "latest",
+		"@itrocks/list-properties": "latest",
+		"@itrocks/property-type": "latest",
+		"@itrocks/sql-functions": "latest",
+		"@types/node": "^24.10",
+		"sass": "^1.95",
+		"typescript": "^7.0"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"exports": {
+		".": "./cjs/tree-list.js"
+	},
+	"files": [
+		"LICENSE",
+		"README.md",
+		"build.js",
+		"cjs",
+		"config.yaml",
+		"docs/dependencies.md",
+		"docs/specification.md",
+		"tree-lines.js",
+		"tree-list.css",
+		"!*.map"
+	],
+	"homepage": "https://it.rocks",
+	"keywords": [
+		"backend",
+		"front-end",
+		"hierarchy",
+		"it.rocks",
+		"list",
+		"materialized path",
+		"tree"
+	],
+	"license": "ISC",
+	"name": "@itrocks/tree-list",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/itrocks-ts/tree-list.git"
+	},
+	"scripts": {
+		"build": "npm run build:cjs && npm run build:css && npm run build:front",
+		"build:cjs": "tsc && node -e \"require('node:fs').copyFileSync('src/tree-list.html', 'cjs/tree-list.html')\"",
+		"build:css": "sass --no-source-map src/tree-list.scss:tree-list.css",
+		"build:front": "tsc -p src/front/tsconfig.json",
+		"test": "npm run build && node --test --test-isolation=none test/*.test.mjs"
+	},
+	"version": "0.1.0"
+}
