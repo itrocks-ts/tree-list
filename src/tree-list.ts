@@ -1,10 +1,10 @@
 import type { Type }             from '@itrocks/class-type'
 import { representativeOf }      from '@itrocks/class-view'
 import { representativeValueOf } from '@itrocks/class-view'
+import type { List }             from '@itrocks/list'
 import type { ListColumnsView }  from '@itrocks/list'
 import { escapeFilterText }      from '@itrocks/list/filter-summary'
 import { representationFields }  from '@itrocks/list/projection'
-import { Reverse }               from '@itrocks/sort'
 import { SelectionError }        from '@itrocks/storage'
 import { Sort }                  from '@itrocks/storage'
 import { parentTreePath }        from '@itrocks/tree-property'
@@ -15,7 +15,22 @@ import { treePathValue }         from '@itrocks/tree-property'
 import { treeProperties }        from '@itrocks/tree-property'
 import { Super }                 from '@itrocks/uses'
 
-function treeColumnsView(type: Type, primarySort?: Readonly<[string, boolean]>): ListColumnsView | undefined
+export { TreeListSort } from './sort'
+
+let sortClass: typeof import('./sort').TreeListSort | undefined
+
+function applyTreeSort(sort: List['sort'], path: string, reverse?: boolean)
+{
+	// Access the public export after the application has installed its composition.
+	const SortClass = sortClass ??= (require('./tree-list') as typeof import('./tree-list')).TreeListSort
+	return new SortClass().apply(() => {
+		const requested = sort.sortOption()
+		return requested instanceof Sort ? requested : undefined
+	}, path, reverse)
+}
+
+function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<[string, boolean]>)
+	: ListColumnsView | undefined
 {
 	if (!treeProperties(type).length) return undefined
 
@@ -69,19 +84,11 @@ function treeColumnsView(type: Type, primarySort?: Readonly<[string, boolean]>):
 				+ label
 		},
 		searchOnOwner: ({ property }) => treeOf(property.class.type, property.name) !== undefined,
-		sort: active
-			? new Sort(
-				reverse
-					? [new Reverse(path), new Reverse('id')]
-					: [path, 'id']
-			)
-			: undefined,
+		sort: active ? applyTreeSort(sort, path, reverse) : undefined,
 		view: {
 			direction: reverse ? 'descending' : 'ascending',
-			path:      active
-				? encodeURIComponent(path)
-				: '',
-			template: '/@itrocks/tree-list/cjs/tree-list.html'
+			path:      active  ? encodeURIComponent(path) : '',
+			template:  '/@itrocks/tree-list/cjs/tree-list.html'
 		}
 	}
 }
@@ -89,9 +96,10 @@ function treeColumnsView(type: Type, primarySort?: Readonly<[string, boolean]>):
 export class TreeList
 {
 
-	protected columnsView(type: Type, primarySort?: Readonly<[string, boolean]>): ListColumnsView | undefined
+	protected columnsView(this: List & TreeList, type: Type, primarySort?: Readonly<[string, boolean]>)
+		: ListColumnsView | undefined
 	{
-		return treeColumnsView(type, primarySort)
+		return treeColumnsView(type, this.sort, primarySort)
 			?? Super<TreeList>(this, TreeList).columnsView.call(this, type, primarySort)
 	}
 

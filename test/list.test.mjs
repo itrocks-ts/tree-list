@@ -31,10 +31,10 @@ after(() => {
 function marker(column, path, parent, level)
 {
 	return `data-tree-list-key="${encodeURIComponent(path)}" data-tree-list-column="${column}"`
-		+ ` data-tree-list-parent="${encodeURIComponent(parent)}" data-tree-list-level="${level}"`
+		+ ` data-tree-list-level="${level}" data-tree-list-parent="${encodeURIComponent(parent)}"`
 }
 
-async function render({ columns, data = {}, family = familyPath, title = 'An item' } = {})
+async function render({ columns, data = {}, family = familyPath, sort, title = 'An item' } = {})
 {
 	const counts     = []
 	const searches   = []
@@ -77,8 +77,8 @@ async function render({ columns, data = {}, family = familyPath, title = 'An ite
 			}
 		}
 	})
-	if (columns) {
-		replaceListState({ session }, Item, { columns })
+	if (columns || sort) {
+		replaceListState({ session }, Item, { columns, sort })
 	}
 	list.htmlTemplateResponse = (content, _request, template) => ({ content, template })
 	list.jsonResponse         = content => ({ content })
@@ -182,6 +182,16 @@ test('the native descending sort reaches the active tree view and the storage qu
 	const order = result.selections[0].options[0].properties
 	assert.deepEqual(order.map(String), ['organization', 'id'])
 	assert.ok(order.every(property => property instanceof Reverse))
+})
+
+test('the default tree sort uses the stored path even when another sort has been selected', async () => {
+	const result = await render({
+		columns: ['family', 'title'],
+		data:    { sort: 'family' },
+		sort:    [['title', true]]
+	})
+	const order = result.selections[0].options[0].properties
+	assert.deepEqual(order, ['family', 'id'])
 })
 
 test('tree columns supply independent geometry while the primary column controls the order', async () => {
