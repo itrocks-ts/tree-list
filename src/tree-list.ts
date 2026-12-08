@@ -61,9 +61,11 @@ function treeColumnsView(type: Type, primarySort?: Readonly<[string, boolean]>):
 				? escapeFilterText(await representativeValueOf(object))
 				: ''
 
-			return `<svg aria-hidden="true" width="0" height="0" data-tree-list-key="${encodeURIComponent(key)}"`
+			return `<svg aria-hidden="true" data-tree-list-key="${encodeURIComponent(key)}"`
 				+ ` data-tree-list-column="${encodeURIComponent(String(property.name))}"`
-				+ ` data-tree-list-parent="${encodeURIComponent(parent)}" data-tree-list-level="${level}"></svg>`
+				+ ` data-tree-list-level="${level}"`
+				+ ` data-tree-list-parent="${encodeURIComponent(parent)}"`
+				+ ` height="0" width="0"></svg>`
 				+ label
 		},
 		searchOnOwner: ({ property }) => treeOf(property.class.type, property.name) !== undefined,
