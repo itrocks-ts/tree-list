@@ -25,6 +25,11 @@ immediately above or below.
 Filtering a tree column searches the owning object's `@Representative` fields. A branch links a child to its
 immediate parent when both rows are loaded. Loading more rows can complete branches across the boundary between batches.
 
+Use `@Tree('parent', 'outlineRole')` to show the label in bold when `outlineRole` is set. Supply a CSS class, inline
+style or synchronous callback as the appearance. The callback receives the field's value and can read direct visible
+scalar properties of a related record. A string containing `:` is applied as an inline style. When the tree column is
+shown, the list loads the fields in a separate query for the returned records, including on adding the column.
+
 Drag a row from its tree column to move it with its descendants. The upper and lower thirds of a target cell
 place the row among the target's siblings. The middle third makes the row a child of the target. A blue line marks
 the hovered edge, and its branch and diamond show the destination level. With `@Tree('parent', true)`, a sibling
@@ -33,7 +38,7 @@ places the moved row according to its current sort.
 
 Prefix the value of a column or a named criterion in the general search with `↑` for direct parents, `↓` for
 direct children or `↔` for siblings that share a parent. Use `⇈` for all ancestors and `⇊` for all descendants.
-The adjacent pairs `↑↑` and `↓↓` are aliases for `⇈` and `⇊`. Each vertical button on a focused column filter
+The adjacent pairs `↑↑` and `↓↓` are aliases for `⇈` and `⇊`. Each vertical button on a focused tree column filter
 cycles from off to direct, then to all levels and back to off. The sibling button toggles `↔`. A new arrow goes
 at the caret within the prefix or at the end of the prefix when the caret is in the criterion.
 

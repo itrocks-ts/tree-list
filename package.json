@@ -11,11 +11,16 @@
 		"@itrocks/class-view": "latest",
 		"@itrocks/list": "latest",
 		"@itrocks/list-filter": "latest",
+		"@itrocks/property-type": "latest",
+		"@itrocks/property-view": "latest",
 		"@itrocks/read-only": "latest",
+		"@itrocks/reflect": "latest",
+		"@itrocks/reflect-path": "latest",
 		"@itrocks/route": "latest",
 		"@itrocks/sort": "latest",
 		"@itrocks/sql-functions": "latest",
 		"@itrocks/storage": "latest",
+		"@itrocks/transformer": "latest",
 		"@itrocks/translate": "latest",
 		"@itrocks/tree-property": "latest",
 		"@itrocks/uses": "latest",
@@ -26,7 +31,6 @@
 		"@itrocks/class-file": "latest",
 		"@itrocks/compose": "latest",
 		"@itrocks/list-properties": "latest",
-		"@itrocks/property-type": "latest",
 		"@types/node": "^24.10",
 		"sass": "^1.95",
 		"typescript": "^7.0"
@@ -74,5 +78,5 @@
 		"build:front": "tsc -p src/front/tsconfig.json",
 		"test": "npm run build && node --test --test-isolation=none test/*.test.mjs"
 	},
-	"version": "0.4.1"
+	"version": "0.5.0"
 }

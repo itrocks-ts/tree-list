@@ -9,6 +9,7 @@ const { compose } = require('@itrocks/compose')
 compose(import.meta.dirname, { '@itrocks/list:List': '@itrocks/tree-list:TreeList' })
 
 const { List }                    = require('@itrocks/list')
+const { listDependsOn }           = require('@itrocks/list')
 const { replaceListState }        = require('@itrocks/list/session-state')
 const { Route }                   = require('@itrocks/route')
 const { Reverse }                 = require('@itrocks/sort')
@@ -17,15 +18,21 @@ const storage                     = require('@itrocks/storage')
 const { materializedPath }        = require('@itrocks/tree-property')
 const { nestedSet }               = require('@itrocks/tree-property')
 const { Item }                    = require('./item.cjs')
+const { OutlineRole }             = require('./outline-role.js')
 
 Route('/item')(Item)
 
+const authorisedBySession                = new WeakMap()
 const dataSource                         = storage.dataSource
 const [familyParent, organizationParent] = materializedPath.distribute('', 2)
 const [familyPath]                       = materializedPath.distribute(familyParent, 1)
 const [organizationPath]                 = materializedPath.distribute(organizationParent, 1)
 
-const cellHtml = result => result.content.objects[0].properties.map(cell => cell.outputOptionalContainer)
+const cellHtml = (result, row = 0) => result.content.objects[row].properties.map(cell => cell.outputOptionalContainer)
+
+listDependsOn({ access: async ({ request }) => ({
+	authorise: async path => authorisedBySession.get(request.session)?.push(path)
+}) })
 
 after(() => {
 	storage.dataSource = dataSource
@@ -37,28 +44,39 @@ function marker(column, path, parent, level)
 		+ ` data-tree-list-level="${level}" data-tree-list-parent="${encodeURIComponent(parent)}"`
 }
 
-async function render({ columns, data = {}, family = familyPath, matches, sort, title = 'An item' } = {})
+async function render({
+	columns, data = {}, family = familyPath, featured, matches, others = [], outlineRole, sort, title = 'An item'
+} = {})
 {
+	const authorised = []
 	const counts     = []
 	const searches   = []
 	const selections = []
 	const session    = {}
 	const list       = new List()
 	const item       = Object.assign(new Item, {
+		boldPath:     familyPath,
+		callbackPath: familyPath,
+		classPath:    familyPath,
 		code:         'Ref42',
 		family:       Buffer.from(family, 'latin1'),
+		featured,
 		id:           2,
 		organization: organizationPath,
+		outlineRole,
+		stylePath:    familyPath,
 		title
 	})
+	const items = [item, ...others.map(other => Object.assign(new Item, item, other))]
+	authorisedBySession.set(session, authorised)
 	storage.dataSource = () => ({
 		count: async (_type, criteria) => {
 			counts.push(criteria)
-			return 1
+			return items.length
 		},
 		search: async (type, criteria, options) => {
 			searches.push({ criteria, options, type })
-			return [item]
+			return items
 		},
 		select: async (rootType, paths, criteria, options) => {
 			selections.push({ criteria, options, paths })
@@ -75,21 +93,28 @@ async function render({ columns, data = {}, family = familyPath, matches, sort, 
 					}))
 				}
 			}
-			const object = Object.assign(
-				Object.create(Item.prototype),
-				{ id: 2 },
-				Object.fromEntries(paths.map(path => [path, item[path]]))
-			)
+			const ids   = options?.find(option => option instanceof storage.Identifiers)?.ids.map(String)
+			const found = ids ? items.filter(item => ids.includes(String(item.id))).reverse() : items
+			const names = paths.map(path => (typeof path === 'string') ? path : path.path)
 			return {
-				columns: paths.map(path => ({ kind: 'scalar', path })),
+				columns: names.map(path => ({ kind: 'scalar', path })),
 				rootType,
-				rows: [
-					{
-						cells: paths.map(path => ({ kind: 'value', value: item[path] })),
-						object,
-						rootId: 2
-					}
-				]
+				rows: found.map(item => {
+					const object = Object.assign(Object.create(Item.prototype), { id: item.id })
+					const cells  = names.map((name, index) => {
+						const selection = paths[index]
+						let   value     = item[name]
+						if ((name === 'outlineRole') && value && (typeof selection === 'object')) {
+							const fields = selection.objectFields.map(field => [field, value[field]])
+							value = Object.assign(
+								Object.create(OutlineRole.prototype), { id: value.id }, Object.fromEntries(fields)
+							)
+						}
+						object[name] = value
+						return { kind: 'value', value }
+					})
+					return { cells, object, rootId: item.id }
+				})
 			}
 		}
 	})
@@ -102,7 +127,7 @@ async function render({ columns, data = {}, family = familyPath, matches, sort, 
 	const request = { action: 'list', ids: [], request: { data, headers: {}, session }, route: '/item', type: Item }
 	const result  = await list.html(request, { title: 'An item' })
 
-	return { counts, ...result, searches, selections }
+	return { authorised, counts, ...result, searches, selections }
 }
 
 test('a binary path preserves high bytes through the projected cell and its HTML attributes', async () => {
@@ -121,6 +146,9 @@ test('a list with its usual columns and a non-tree sort keeps its ordinary cell 
 	const result = await render()
 	assert.deepEqual(cellHtml(result), ['An item'])
 	assert.equal(result.content.columnsView.path, '')
+	assert.deepEqual(result.content.columnsView.properties.split(' ').sort(), [
+		'boldPath', 'callbackPath', 'classPath', 'family', 'organization', 'stylePath'
+	])
 	assert.deepEqual(result.selections[0].paths, ['title'])
 	assert.equal(result.searches.length, 0)
 })
@@ -151,6 +179,45 @@ test('a tree cell exposes a relative move route for its record in the initial li
 		const result = await render({ columns: ['family'], data })
 		assert.match(cellHtml(result)[0], /data-tree-list-id="2" data-tree-list-move="item\/2\/tree-move\/json"/)
 	}
+})
+
+test('a configured tree marker adds a default class, custom class, or escaped inline style', async () => {
+	const columns = ['boldPath', 'classPath', 'stylePath']
+	const marked  = await render({ columns, featured: true })
+	const plain   = await render({ columns, featured: false })
+	const labels  = cellHtml(marked).map(cell => cell.split('</svg>')[1])
+	assert.deepEqual(labels, [
+		'<span class="strong">Ref42 An item</span>',
+		'<span class="featured-item">Ref42 An item</span>',
+		'<span style="font-family: &quot;A Font&quot;">Ref42 An item</span>'
+	])
+	assert.deepEqual(cellHtml(plain).map(cell => cell.split('</svg>')[1]), Array(3).fill('Ref42 An item'))
+	assert.deepEqual(marked.selections.map(selection => selection.paths), [[...columns, 'code', 'title'], ['featured']])
+})
+
+test('a tree callback reads markers in one separate query for the requested list rows', async () => {
+	const columns     = ['callbackPath', 'title']
+	const outlineRole = { color: '#990000', id: 3, internalName: 'Restricted' }
+	const others      = [{ id: 5, outlineRole: { color: '#000099', id: 6 } }]
+	const hidden      = await render({ outlineRole })
+	const list        = await render({ columns, others, outlineRole })
+	const added       = await render({ columns, data: { loadColumns: 'callbackPath', rowIds: '2' }, others, outlineRole })
+	const plain       = await render({ columns })
+	assert.deepEqual(hidden.selections.map(selection => selection.paths), [['title']])
+	assert.deepEqual(list.selections.map(selection => selection.paths), [
+		['callbackPath', 'title', 'code'], [{ objectFields: ['color'], path: 'outlineRole' }]
+	])
+	assert.equal(list.selections[1].criteria, undefined)
+	assert.deepEqual(list.selections[1].options, [new storage.Identifiers([2, 5])])
+	assert.deepEqual(added.selections[1].options, [new storage.Identifiers([2])])
+	assert.ok(list.authorised.includes('outlineRole.color'))
+	assert.ok(!list.authorised.includes('outlineRole.internalName'))
+	assert.equal(list.searches.length, 0)
+	assert.equal(added.searches.length, 0)
+	assert.match(cellHtml(list)[0], /<\/svg><span style="color: #990000">Ref42 An item<\/span>$/)
+	assert.match(cellHtml(list, 1)[0], /<\/svg><span style="color: #000099">Ref42 An item<\/span>$/)
+	assert.equal(added.content.columns[0].rows[0].html, cellHtml(list)[0])
+	assert.match(cellHtml(plain)[0], /<\/svg>Ref42 An item$/)
 })
 
 test('a tree column renders under another primary sort and keeps the requested order', async () => {

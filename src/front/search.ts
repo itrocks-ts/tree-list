@@ -102,7 +102,10 @@ build<HTMLInputElement>(
 	`${list} > form input[data-property-filter]`,
 	field => {
 		if (field.nextElementSibling?.classList.contains('tree-list-search-tools')) return
-		const template = field.closest(list)?.querySelector<HTMLTemplateElement>(':scope > [data-tree-list] > template')
+		const anchor   = field.closest(list)?.querySelector<HTMLElement>(':scope > [data-tree-list]')
+		const property = encodeURIComponent(field.dataset.propertyFilter ?? '')
+		if (!anchor?.dataset.treeListProperties?.split(' ').includes(property)) return
+		const template = anchor.querySelector<HTMLTemplateElement>(':scope > template')
 		const tools    = template?.content.firstElementChild?.cloneNode(true) as HTMLElement | undefined
 		if (!tools) return
 

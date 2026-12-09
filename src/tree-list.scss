@@ -12,6 +12,10 @@ table.objects > tbody > tr > td:has(> svg[data-tree-list-key]) {
 		border-inline-start: 1px solid #d8d8d8;
 	}
 
+	> span.strong {
+		font-weight: bold;
+	}
+
 	> svg[data-tree-list-key] {
 		color: #808080;
 		height: 100%;
