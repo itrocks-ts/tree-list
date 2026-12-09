@@ -78,6 +78,7 @@ export function treeMove(table: HTMLTableElement, anchor: HTMLElement): void
 	function endDrag(): void
 	{
 		clearTarget()
+		source?.cell.removeAttribute('data-tree-list-drag-source')
 		source = undefined
 		table.removeAttribute('data-tree-list-dragging')
 	}
@@ -100,6 +101,7 @@ export function treeMove(table: HTMLTableElement, anchor: HTMLElement): void
 		}
 
 		source = cell
+		cell.cell.setAttribute('data-tree-list-drag-source', '')
 		table.setAttribute('data-tree-list-dragging', '')
 		transfer.effectAllowed = 'move'
 		transfer.setData('application/x-itrocks-tree-item', cell.id)

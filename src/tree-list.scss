@@ -53,6 +53,11 @@ table.objects > tbody > tr > td[draggable='true']:has(> svg[data-tree-list-move]
 
 table.objects[data-tree-list-dragging] > tbody > tr > td:has(> svg[data-tree-list-id]) {
 	cursor: grabbing;
+
+	&[data-tree-list-drag-source] {
+		background-color: rgb(80 107 150 / 17%);
+		opacity: .68;
+	}
 }
 
 table.objects[data-tree-list-dragging] > thead {
@@ -103,6 +108,29 @@ table.objects > tbody > tr > td[data-tree-list-drop]:has(> svg[data-tree-list-id
 		}
 	}
 
+	&:is([data-tree-list-drop='after'], [data-tree-list-drop='before']) > .tree-list-drop-branch {
+		--tree-list-drop-elbow: min(.8rem, calc(var(--tree-list-drop-lane) - var(--tree-list-drop-stroke)));
+		background: none;
+		border-inline-start: var(--tree-list-drop-stroke) solid var(--tree-list-drop-blue);
+		box-sizing: border-box;
+		inset-inline-start: calc(var(--tree-list-drop-lane) - var(--tree-list-drop-elbow) - var(--tree-list-drop-stroke) / 2);
+		width: calc(var(--tree-list-drop-elbow) + var(--tree-list-drop-stroke));
+
+		&::before {
+			background: var(--tree-list-drop-blue);
+			content: '';
+			height: var(--tree-list-drop-stroke);
+			inset-block-start: 0;
+			inset-inline: 0 3px;
+			position: absolute;
+		}
+
+		&::after {
+			inset-inline-end: calc((var(--tree-list-drop-stroke) - var(--tree-list-drop-diamond)) / 2);
+			inset-inline-start: auto;
+		}
+	}
+
 	&[data-tree-list-drop='before'] {
 		background-image: linear-gradient(to bottom, rgb(5 102 255 / 28%), transparent);
 		background-position: top;
@@ -115,6 +143,11 @@ table.objects > tbody > tr > td[data-tree-list-drop]:has(> svg[data-tree-list-id
 		> .tree-list-drop-branch {
 			inset-block-end: auto;
 			inset-block-start: 0;
+
+			&::before {
+				inset-block-end: 0;
+				inset-block-start: auto;
+			}
 
 			&::after {
 				inset-block-end: auto;
