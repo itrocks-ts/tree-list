@@ -25,6 +25,12 @@ immediately above or below.
 Filtering a tree column searches the owning object's `@Representative` fields. A branch links a child to its
 immediate parent when both rows are loaded. Loading more rows can complete branches across the boundary between batches.
 
+Drag a row from its tree column to move it with its descendants. The upper and lower thirds of a target cell
+place the row among the target's siblings. The middle third makes the row a child of the target. A blue line marks
+the hovered edge, and its branch and diamond show the destination level. With `@Tree('parent', true)`, a sibling
+drop sets the manual position and a child drop appends to the target's children. With automatic sorting, the list
+places the moved row according to its current sort.
+
 Prefix the value of a column or a named criterion in the general search with `↑` for direct parents, `↓` for
 direct children or `↔` for siblings that share a parent. Use `⇈` for all ancestors and `⇊` for all descendants.
 The adjacent pairs `↑↑` and `↓↓` are aliases for `⇈` and `⇊`. Each vertical button on a focused column filter

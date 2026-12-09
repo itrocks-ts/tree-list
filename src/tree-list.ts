@@ -5,8 +5,12 @@ import type { List }             from '@itrocks/list'
 import type { ListColumnsView }  from '@itrocks/list'
 import { escapeFilterText }      from '@itrocks/list/filter-summary'
 import { representationFields }  from '@itrocks/list/projection'
+import { readOnlyOf }            from '@itrocks/read-only'
+import { routeOf }               from '@itrocks/route'
+import { isIdentifier }          from '@itrocks/storage'
 import { SelectionError }        from '@itrocks/storage'
 import { Sort }                  from '@itrocks/storage'
+import { tr }                    from '@itrocks/translate'
 import { parentTreePath }        from '@itrocks/tree-property'
 import { treeOf }                from '@itrocks/tree-property'
 import { treePathDepth }         from '@itrocks/tree-property'
@@ -17,6 +21,7 @@ import { Super }                 from '@itrocks/uses'
 import { treeSearch }            from './search'
 
 export { TreeListSort } from './sort'
+export { TreeMove }     from './tree-move'
 
 let sortClass: typeof import('./sort').TreeListSort | undefined
 
@@ -30,6 +35,14 @@ function applyTreeSort(sort: List['sort'], path: string, reverse?: boolean)
 	}, path, reverse)
 }
 
+function moveAttributes(route: string, object: Record<string, unknown> | undefined, relation: string)
+{
+	if (!object || !isIdentifier(object.id) || !/^\d+$/.test(String(object.id))) return ''
+	const id = ` data-tree-list-id="${object.id}"`
+	if (!route.startsWith('/') || readOnlyOf(object, relation)) return id
+	return id + ` data-tree-list-move="${escapeFilterText(`${route.slice(1)}/${object.id}/tree-move/json`)}"`
+}
+
 function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<[string, boolean]>)
 	: ListColumnsView | undefined
 {
@@ -38,6 +51,7 @@ function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<
 
 	const [path, reverse] = primarySort ?? []
 	const active          = path && !path.includes('.') && (treeOf(type, path) !== undefined)
+	const route           = routeOf(type)
 	let   fields:         string[] | { projected: string[] } | undefined
 
 	return {
@@ -58,7 +72,8 @@ function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<
 		},
 		async output(_column, cell, property)
 		{
-			if (treeOf(property.class.type, property.name) === undefined) return undefined
+			const relation = treeOf(property.class.type, property.name)
+			if (relation === undefined) return undefined
 			if (property.path.length !== 1) return ''
 
 			const treePath = (cell.kind === 'value')
@@ -77,11 +92,11 @@ function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<
 			const label  = object
 				? escapeFilterText(await representativeValueOf(object))
 				: ''
-
 			return `<svg aria-hidden="true" data-tree-list-key="${encodeURIComponent(key)}"`
 				+ ` data-tree-list-column="${encodeURIComponent(String(property.name))}"`
 				+ ` data-tree-list-level="${level}"`
 				+ ` data-tree-list-parent="${encodeURIComponent(parent)}"`
+				+ moveAttributes(route, object, relation)
 				+ ` height="0" width="0"></svg>`
 				+ label
 		},
@@ -89,9 +104,11 @@ function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<
 		searchOnOwner:   ({ property }) => treeOf(property.class.type, property.name) !== undefined,
 		sort: active ? applyTreeSort(sort, path, reverse) : undefined,
 		view: {
-			direction: reverse ? 'descending' : 'ascending',
-			path:      active  ? encodeURIComponent(path) : '',
-			template:  '/@itrocks/tree-list/cjs/tree-list.html'
+			direction:    reverse ? 'descending' : 'ascending',
+			moveError:    tr('Unable to move this item'),
+			path:         active  ? encodeURIComponent(path) : '',
+			refreshError: tr('The item moved, but the list could not be refreshed'),
+			template:     '/@itrocks/tree-list/cjs/tree-list.html'
 		}
 	}
 }

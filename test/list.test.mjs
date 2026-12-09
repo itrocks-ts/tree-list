@@ -10,12 +10,15 @@ compose(import.meta.dirname, { '@itrocks/list:List': '@itrocks/tree-list:TreeLis
 
 const { List }                    = require('@itrocks/list')
 const { replaceListState }        = require('@itrocks/list/session-state')
+const { Route }                   = require('@itrocks/route')
 const { Reverse }                 = require('@itrocks/sort')
 const { AND, conditionPaths, OR } = require('@itrocks/sql-functions')
 const storage                     = require('@itrocks/storage')
 const { materializedPath }        = require('@itrocks/tree-property')
 const { nestedSet }               = require('@itrocks/tree-property')
 const { Item }                    = require('./item.cjs')
+
+Route('/item')(Item)
 
 const dataSource                         = storage.dataSource
 const [familyParent, organizationParent] = materializedPath.distribute('', 2)
@@ -141,6 +144,13 @@ test('a tree cell displays its escaped representative even when its tree value i
 		cellHtml(result)[0],
 		/^<svg [^>]*data-tree-list-key=""[^>]*><\/svg>Ref42 &lt;Urgent&gt; &amp; important$/
 	)
+})
+
+test('a tree cell exposes a relative move route for its record in the initial list and subsequent batches', async () => {
+	for (const data of [{}, { offset: '50' }]) {
+		const result = await render({ columns: ['family'], data })
+		assert.match(cellHtml(result)[0], /data-tree-list-id="2" data-tree-list-move="item\/2\/tree-move\/json"/)
+	}
 })
 
 test('a tree column renders under another primary sort and keeps the requested order', async () => {

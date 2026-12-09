@@ -1,4 +1,5 @@
 import { build }     from '@itrocks/build/build.js'
+import { treeMove }  from './move.js'
 import                    './search.js'
 import type { Line } from './tree-lines.js'
 import { TreeLines } from './tree-lines.js'
@@ -68,7 +69,11 @@ build<HTMLElement>('[data-tree-list]', anchor => {
 			diamond.setAttribute('width', '5')
 			diamond.setAttribute('height', '5')
 			element.replaceChildren(diamond)
-			element.parentElement?.style.setProperty('--tree-list-level', String(level))
+			const cell = element.parentElement
+			if (cell) {
+				cell.draggable = !!element.dataset.treeListMove
+				cell.style.setProperty('--tree-list-level', String(level))
+			}
 			column.rows.set(index, { lines: new Map(), marker: element })
 			if (!element.dataset.treeListKey) continue
 			const key    = decodeURIComponent(element.dataset.treeListKey)
@@ -101,6 +106,7 @@ build<HTMLElement>('[data-tree-list]', anchor => {
 		}
 	}
 	rebuild()
+	treeMove(table, anchor)
 
 	table.addEventListener('table-column-change', event => {
 		const { cells } = (event as CustomEvent<{ cells: HTMLTableCellElement[] }>).detail

@@ -4,16 +4,22 @@
 		"email": "baptiste@pillot.fr"
 	},
 	"dependencies": {
+		"@itrocks/action": "latest",
+		"@itrocks/action-request": "latest",
 		"@itrocks/build": "latest",
 		"@itrocks/class-type": "latest",
 		"@itrocks/class-view": "latest",
 		"@itrocks/list": "latest",
 		"@itrocks/list-filter": "latest",
+		"@itrocks/read-only": "latest",
+		"@itrocks/route": "latest",
 		"@itrocks/sort": "latest",
 		"@itrocks/sql-functions": "latest",
 		"@itrocks/storage": "latest",
+		"@itrocks/translate": "latest",
 		"@itrocks/tree-property": "latest",
-		"@itrocks/uses": "latest"
+		"@itrocks/uses": "latest",
+		"@itrocks/xtarget": "latest"
 	},
 	"description": "Displays recursive object hierarchies in list columns",
 	"devDependencies": {
@@ -38,6 +44,8 @@
 		"docs/dependencies.md",
 		"docs/specification.fr.md",
 		"docs/specification.md",
+		"fr-FR.csv",
+		"move.js",
 		"search.js",
 		"tree-lines.js",
 		"tree-list.css",
@@ -66,5 +74,5 @@
 		"build:front": "tsc -p src/front/tsconfig.json",
 		"test": "npm run build && node --test --test-isolation=none test/*.test.mjs"
 	},
-	"version": "0.3.0"
+	"version": "0.4.0"
 }

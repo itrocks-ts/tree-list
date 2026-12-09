@@ -1,3 +1,6 @@
 compose:
   '@itrocks/list:List':
     - '.:TreeList'
+
+routes:
+  /tree-move: ':TreeMove'
