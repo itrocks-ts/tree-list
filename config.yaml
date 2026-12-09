@@ -1,2 +1,3 @@
 compose:
-  '@itrocks/list': '.:TreeList'
+  '@itrocks/list:List':
+    - '.:TreeList'

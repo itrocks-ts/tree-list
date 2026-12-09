@@ -25,4 +25,17 @@ immediately above or below.
 Filtering a tree column searches the owning object's `@Representative` fields. A branch links a child to its
 immediate parent when both rows are loaded. Loading more rows can complete branches across the boundary between batches.
 
+Prefix the value of a column or a named criterion in the general search with `↑` for direct parents, `↓` for
+direct children or `↔` for siblings that share a parent. Use `⇈` for all ancestors and `⇊` for all descendants.
+The adjacent pairs `↑↑` and `↓↓` are aliases for `⇈` and `⇊`. Each vertical button on a focused column filter
+cycles from off to direct, then to all levels and back to off. The sibling button toggles `↔`. A new arrow goes
+at the caret within the prefix or at the end of the prefix when the caret is in the criterion.
+
+The column value `⇈⇊↔#104N` appears as `ticket:⇈⇊↔#104N` in the general search. Edit either field to change the value.
+`⇊↔` adds descendants of the matches plus their siblings. `↔⇊` also includes the siblings' descendants. The same
+order applies to `↓` for direct children. Enter arrows on their own in one column to expand the criteria in the
+other fields.
+Tree-list finds the rows that satisfy the full search, then adds the requested relatives under the same access
+restrictions. When several trees are declared, the symbols apply to each parent relation.
+
 [Specification and review](docs/specification.md)

@@ -46,3 +46,52 @@ table.objects > tbody > tr > :nth-child(1 of :is(td:not([hidden]):has(> svg[data
 table.objects > tbody > tr:not(:nth-last-child(1 of :not([hidden]))) > td:has(> svg[data-tree-list-key]) {
 	border-block-end: 0;
 }
+
+.tree-list-search-tools {
+	align-items: center;
+	display: none;
+	flex: none;
+
+	&[data-active] {
+		display: inline-flex;
+	}
+
+	> button {
+		background: transparent;
+		border: 0;
+		border-radius: 2px;
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+		line-height: 22px;
+		padding: 0;
+		touch-action: manipulation;
+		width: 18px;
+
+		&:not(:disabled):hover, &:focus-visible {
+			background-color: #e3e3e3;
+		}
+
+		&:disabled {
+			color: #808080;
+			cursor: default;
+		}
+
+		&[aria-pressed='true'] {
+			background-color: #d7e8f8;
+			color: #174f84;
+		}
+	}
+}
+
+table.objects > thead > tr.properties > th {
+	> .tree-list-search-tools {
+		inset-block-end: 3px;
+		inset-inline-end: 3px;
+		position: absolute;
+	}
+
+	> input[data-property-filter]:has(+ .tree-list-search-tools[data-active]) {
+		padding-inline-end: 60px;
+	}
+}

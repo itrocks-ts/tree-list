@@ -8,7 +8,9 @@
 		"@itrocks/class-type": "latest",
 		"@itrocks/class-view": "latest",
 		"@itrocks/list": "latest",
+		"@itrocks/list-filter": "latest",
 		"@itrocks/sort": "latest",
+		"@itrocks/sql-functions": "latest",
 		"@itrocks/storage": "latest",
 		"@itrocks/tree-property": "latest",
 		"@itrocks/uses": "latest"
@@ -19,7 +21,6 @@
 		"@itrocks/compose": "latest",
 		"@itrocks/list-properties": "latest",
 		"@itrocks/property-type": "latest",
-		"@itrocks/sql-functions": "latest",
 		"@types/node": "^24.10",
 		"sass": "^1.95",
 		"typescript": "^7.0"
@@ -37,6 +38,7 @@
 		"docs/dependencies.md",
 		"docs/specification.fr.md",
 		"docs/specification.md",
+		"search.js",
 		"tree-lines.js",
 		"tree-list.css",
 		"!*.map"
@@ -64,5 +66,5 @@
 		"build:front": "tsc -p src/front/tsconfig.json",
 		"test": "npm run build && node --test --test-isolation=none test/*.test.mjs"
 	},
-	"version": "0.2.0"
+	"version": "0.3.0"
 }

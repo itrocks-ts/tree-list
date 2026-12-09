@@ -8,7 +8,20 @@
 </head>
 <body>
 <!--BEGIN-->
-	<span data-tree-list="{path}" data-tree-list-direction="{direction}" hidden></span>
+	<span data-tree-list="{path}" data-tree-list-direction="{direction}" hidden>
+		<template>
+			<span class="tree-list-search-tools">
+				<button aria-label="Include parents" aria-pressed="false" data-arrow="↑" data-clear-title="Remove ancestors"
+					data-recursive-arrow="⇈" data-recursive-title="Include all ancestors"
+					title="Include parents" type="button">↑</button>
+				<button aria-label="Include children" aria-pressed="false" data-arrow="↓" data-clear-title="Remove descendants"
+				  data-recursive-arrow="⇊" data-recursive-title="Include all descendants"
+					title="Include children" type="button">↓</button>
+				<button aria-label="Include siblings" aria-pressed="false" data-arrow="↔"
+					data-clear-title="Remove siblings" title="Include siblings" type="button">↔</button>
+			</span>
+		</template>
+	</span>
 <!--END-->
 </body>
 </html>

@@ -14,6 +14,7 @@ import { treePathKey }           from '@itrocks/tree-property'
 import { treePathValue }         from '@itrocks/tree-property'
 import { treeProperties }        from '@itrocks/tree-property'
 import { Super }                 from '@itrocks/uses'
+import { treeSearch }            from './search'
 
 export { TreeListSort } from './sort'
 
@@ -32,7 +33,8 @@ function applyTreeSort(sort: List['sort'], path: string, reverse?: boolean)
 function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<[string, boolean]>)
 	: ListColumnsView | undefined
 {
-	if (!treeProperties(type).length) return undefined
+	const trees = treeProperties(type)
+	if (!trees.length) return undefined
 
 	const [path, reverse] = primarySort ?? []
 	const active          = path && !path.includes('.') && (treeOf(type, path) !== undefined)
@@ -83,7 +85,8 @@ function treeColumnsView(type: Type, sort: List['sort'], primarySort?: Readonly<
 				+ ` height="0" width="0"></svg>`
 				+ label
 		},
-		searchOnOwner: ({ property }) => treeOf(property.class.type, property.name) !== undefined,
+		searchModifiers: treeSearch(type, [...new Set(trees.map(tree => tree.parent))]),
+		searchOnOwner:   ({ property }) => treeOf(property.class.type, property.name) !== undefined,
 		sort: active ? applyTreeSort(sort, path, reverse) : undefined,
 		view: {
 			direction: reverse ? 'descending' : 'ascending',

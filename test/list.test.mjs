@@ -34,7 +34,7 @@ function marker(column, path, parent, level)
 		+ ` data-tree-list-level="${level}" data-tree-list-parent="${encodeURIComponent(parent)}"`
 }
 
-async function render({ columns, data = {}, family = familyPath, sort, title = 'An item' } = {})
+async function render({ columns, data = {}, family = familyPath, matches, sort, title = 'An item' } = {})
 {
 	const counts     = []
 	const searches   = []
@@ -59,6 +59,19 @@ async function render({ columns, data = {}, family = familyPath, sort, title = '
 		},
 		select: async (rootType, paths, criteria, options) => {
 			selections.push({ criteria, options, paths })
+			if (matches && !options) {
+				const matching = (typeof matches === 'function') ? matches(criteria) : matches
+				return {
+					columns: paths.map(path => ({ kind: 'scalar', path })),
+					rootType,
+					rows: matching.map(({ rootId, ...parents }) => ({
+						cells: paths.map(path => parents[path] === undefined
+							? { at: path, kind: 'absent' }
+							: { kind: 'value', value: parents[path] }),
+						rootId
+					}))
+				}
+			}
 			const object = Object.assign(
 				Object.create(Item.prototype),
 				{ id: 2 },
@@ -156,6 +169,159 @@ test('a tree column searches the current object representatives independently of
 	assert.equal(normal.content.search.family, 'Ref')
 	assert.equal(normal.counts[0], normal.selections[0].criteria)
 	assert.equal(feed.searches.length, 0)
+})
+
+test('arrows in different columns expand the same scoped matches before counting and paging', async () => {
+	const options = {
+		columns: ['code', 'family', 'title'],
+		data:    { search: { code: '↓Ref', family: '↑↔' } },
+		matches: [
+			{ rootId: 2, 'parent.id': 1, 'otherParent.id': 9 },
+			{ rootId: 3, 'parent.id': 1, 'otherParent.id': 9 },
+			{ rootId: 4 }
+		]
+	}
+	const normal = await render(options)
+	const feed   = await render({ ...options, data: { ...options.data, offset: '50' } })
+	for (const { selections } of [normal, feed]) {
+		const [seed, page] = selections
+		assert.deepEqual(new Set(seed.paths), new Set(['parent.id', 'otherParent.id']))
+		assert.equal(seed.criteria.title, 'An item')
+		assert.deepEqual(seed.criteria.code.build(), { sql: ' LIKE ?', values: ['Ref%'] })
+
+		const [expanded, scope] = page.criteria[AND]
+		assert.deepEqual({ ...scope }, { title: 'An item' })
+		const [direct, ...relations] = expanded[OR]
+		assert.deepEqual(direct.code.build(), { sql: ' LIKE ?', values: ['Ref%'] })
+		const byPath = Object.assign({}, ...relations)
+		assert.deepEqual(Object.fromEntries(Object.entries(byPath).map(([path, ids]) => [path, new Set(ids)])), {
+			id:          new Set([1, 9]),
+			otherParent: new Set([2, 9, 3, 4]),
+			parent:      new Set([2, 1, 3, 4])
+		})
+	}
+	assert.equal(normal.counts[0], normal.selections[1].criteria)
+	assert.equal(normal.content.search.family, '↑↔')
+	assert.equal(feed.selections[1].options.at(-1).offset, 50)
+})
+
+test('children use the match identities without requesting parent cells', async () => {
+	const result = await render({
+		columns: ['family'],
+		data:    { search: { family: '↓Ref' } },
+		matches: [{ rootId: 2 }]
+	})
+	const [seed, page] = result.selections
+	assert.deepEqual(seed.paths, [])
+	const expanded = page.criteria[AND].find(clause => clause[OR])
+	assert.deepEqual(Object.assign({}, ...expanded[OR].slice(1)), { otherParent: [2], parent: [2] })
+})
+
+test('arrows without a criterion keep the scope as the entire result set', async () => {
+	const result = await render({ columns: ['family'], data: { search: { family: '↑↔↓   ' } }, matches: [] })
+	assert.equal(result.selections.length, 1)
+	assert.deepEqual({ ...result.selections[0].criteria }, { title: 'An item' })
+})
+
+test('single arrows in separate filters add only direct parents', async () => {
+	const result = await render({
+		columns: ['family', 'code'],
+		data:    { search: { code: '↑Ref', family: '↑' } },
+		matches: [{ rootId: 2, 'parent.id': 1 }]
+	})
+	assert.equal(result.selections.length, 2)
+	assert.deepEqual(result.selections[1].criteria[AND][0][OR].at(-1), { id: [1] })
+})
+
+test('double arrows traverse each tree with scope, stop at cycles and leave siblings direct', async () => {
+	const rows = [
+		{ rootId: 1 },
+		{ rootId: 2, 'parent.id': 1 },
+		{ rootId: 3, 'parent.id': 2 },
+		{ rootId: 4, 'parent.id': 3, 'otherParent.id': 11 },
+		{ rootId: 5, 'parent.id': 4 },
+		{ rootId: 6, 'parent.id': 5 },
+		{ rootId: 7, 'parent.id': 3 },
+		{ rootId: 8, 'parent.id': 7 },
+		{ rootId: 9, 'parent.id': 6, title: 'Outside scope' },
+		{ rootId: 10, 'parent.id': 9 },
+		{ rootId: 11, 'otherParent.id': 4 }
+	]
+	for (const prefix of ['⇈⇊↔', '↑↑↓↓↔']) {
+		let calls = 0
+		const result = await render({
+			columns: ['code'],
+			data:    { search: { code: prefix + 'Ref' } },
+			matches: criteria => {
+				assert.ok(++ calls < 20, 'Traversal must stop after both trees are covered')
+				if (criteria.code) {
+					assert.equal(criteria.title, 'An item')
+					return rows.filter(row => row.rootId === 4)
+				}
+				const [relation, scope] = criteria[AND]
+				assert.deepEqual({ ...scope }, { title: 'An item' })
+				const [[path, ids]] = Object.entries(relation)
+				const field = path === 'id' ? 'rootId' : `${path}.id`
+				return rows.filter(row => (row.title ?? 'An item') === scope.title && ids.includes(row[field]))
+			}
+		})
+		const page = result.selections.at(-1)
+		const [expanded, scope] = page.criteria[AND]
+		assert.deepEqual({ ...scope }, { title: 'An item' })
+		const relatives = Object.assign({}, ...expanded[OR].slice(1))
+		assert.deepEqual(relatives.parent, [3])
+		assert.deepEqual(relatives.otherParent, [11])
+		assert.deepEqual(new Set(relatives.id), new Set([1, 2, 3, 5, 6, 11]))
+		assert.equal(result.counts[0], page.criteria)
+	}
+})
+
+test('only downward arrows after the sibling arrow extend to the siblings’ branches', async () => {
+	const rows = [
+		{ rootId: 1 },
+		{ rootId: 2, 'parent.id': 1 },
+		{ rootId: 3, 'parent.id': 2 },
+		{ rootId: 4, 'parent.id': 3 },
+		{ rootId: 5, 'parent.id': 1 },
+		{ rootId: 6, 'parent.id': 5 },
+		{ rootId: 7, 'parent.id': 6 },
+		{ rootId: 8, 'otherParent.id': 5 },
+		{ rootId: 9, 'parent.id': 1, title: 'Outside scope' },
+		{ rootId: 10, 'parent.id': 9 },
+		{ rootId: 11 },
+		{ rootId: 12, 'parent.id': 11 }
+	]
+	const conditionsMatch = (row, condition, seed) => {
+		if (condition.code) return row.rootId === seed
+		const [[path, ids]] = Object.entries(condition)
+		return ids.includes(row[path === 'id' ? 'rootId' : `${path}.id`])
+	}
+	for (const [prefix, expected, seed = 2] of [
+		['↓↔', [2, 3, 5]],
+		['↔↓', [2, 3, 5, 6]],
+		['⇊↔', [2, 3, 4, 5]],
+		['↔⇊', [2, 3, 4, 5, 6, 7]],
+		['↔ ↓↓', [2, 3, 4, 5, 6, 7]],
+		['↓ ↓', [2, 3]],
+		['⇊↔↓', [2, 3, 4, 5, 6]],
+		['↓↔⇊', [2, 3, 4, 5, 6, 7]],
+		['↔⇊', [1, 2, 3, 4, 5, 6, 7], 1]
+	]) {
+		const result = await render({
+			columns: ['code'],
+			data:    { search: { code: prefix + ' Ref' } },
+			matches: criteria => {
+				if (criteria.code) return rows.filter(row => row.rootId === seed)
+				const [relation, scope] = criteria[AND]
+				assert.deepEqual({ ...scope }, { title: 'An item' })
+				return rows.filter(row => !row.title && conditionsMatch(row, relation, seed))
+			}
+		})
+		const [expanded] = result.selections.at(-1).criteria[AND]
+		const actual     = rows.filter(row => !row.title
+			&& expanded[OR].some(condition => conditionsMatch(row, condition, seed))).map(row => row.rootId)
+		assert.deepEqual(actual, expected, prefix)
+	}
 })
 
 test('feed and column selector responses use the same tree markers and row restrictions', async () => {

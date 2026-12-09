@@ -99,16 +99,23 @@ Chaque colonne arborescente affiche ses propres embranchements à partir des lig
 
 ## 8. Recherche et filtrage
 
-Conserver strictement le comportement existant des recherches et des filtres de List.
+Les filtres habituels de List renvoient les objets satisfaisant l'ensemble des critères. Les préfixes facultatifs
+`↑`, `↓` et `↔` ajoutent respectivement les parents directs, les enfants directs et les frères ayant le même
+parent. `⇈` ajoute tous les ancêtres et `⇊` tous les descendants. `↑↑` et `↓↓` ont le même effet lorsque les deux
+flèches sont consécutives dans une même saisie. Les préfixes se cumulent dans tous les champs de recherche, y
+compris une colonne sans critère propre.
 
-Ne jamais ajouter automatiquement aux résultats :
+La recherche globale affiche les préfixes des colonnes dans leurs valeurs, par exemple `ticket:⇈⇊↔#104N`.
+Modifier une valeur depuis l'une des saisies la reporte dans l'autre. `↓↔` ajoute les enfants directs des résultats
+et leurs frères. `↔↓` ajoute aussi les enfants directs de ces frères. `⇊↔` et `↔⇊` suivent la même règle pour
+les descendants à tous les niveaux. Une flèche ajoutée par bouton s'insère à la position du curseur dans le préfixe,
+ou à sa fin si le curseur est dans le critère.
 
-- Les parents des objets trouvés.
-- Leurs autres ancêtres.
-- Leurs descendants.
-- Leurs frères.
-
-Un objet parent ne doit apparaître dans les résultats que s'il satisfait lui-même aux critères de recherche.
+Les préfixes s'appliquent à l'ensemble des critères. Tree-list projette les identifiants des résultats directs et
+les identifiants de parent nécessaires. Pour une recherche à tous les niveaux, le parcours suit la relation parent
+par lots successifs, sous les restrictions de la liste. List compte et charge les résultats élargis sous ces
+mêmes restrictions. Pour une classe déclarant plusieurs arbres, la recherche inclut les proches dans chacun de
+ces arbres.
 
 Représenter les relations hiérarchiques entre les objets effectivement présents dans les résultats.
 
@@ -173,6 +180,7 @@ Couvrir notamment :
 - Le changement de colonne de tri.
 - Une recherche excluant certains parents.
 - Une recherche ne retournant que des objets profonds.
+- Des préfixes cumulés sur plusieurs champs, dont un sans critère propre, avec des restrictions de liste.
 - Plusieurs colonnes arborescentes dans une même liste.
 - La continuité graphique entre plusieurs lots de résultats.
 - L'absence de régression du fonctionnement habituel des listes.
@@ -188,7 +196,7 @@ La fonctionnalité est considérée comme opérationnelle lorsqu'un développeur
 5. Cliquer sur son en-tête pour obtenir une représentation arborescente respectant l'ordre de tri métier.
 6. Inverser le tri en utilisant le comportement habituel de List.
 7. Trier selon une autre colonne et conserver les liens directs entre lignes voisines.
-8. Filtrer les résultats sans apparition d'objets supplémentaires.
+8. Filtrer les résultats et ajouter à la demande les parents directs, les enfants directs ou les frères.
 9. Parcourir une liste importante par défilement continu sans rupture graphique des embranchements.
 10. Modifier la hiérarchie des objets sans compromettre la cohérence des données arborescentes.
 

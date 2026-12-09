@@ -1,10 +1,12 @@
 # Dependency configuration
 
-Installing the package enables tree columns through the composition declared in its `config.yaml`.
+Installing the package enables tree columns and the editable search bar. Its `config.yaml` adds `TreeList` to the
+list composition supplied by `@itrocks/list-filter`.
 
 ```yaml
 compose:
-  '@itrocks/list': '.:TreeList'
+  '@itrocks/list:List':
+    - '.:TreeList'
 ```
 
 Configure [@itrocks/tree-property](https://github.com/itrocks-ts/tree-property) to maintain the stored path values.

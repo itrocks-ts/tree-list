@@ -72,8 +72,20 @@ from the loaded rows.
 
 ## 8. Search and filtering
 
-Preserve List's existing search and filter behaviour. Each result must satisfy the criteria in its
-own right. Parents, other ancestors, descendants and siblings appear only when they match.
+The usual List filters return rows that satisfy the full set of criteria. The optional search prefixes
+`↑`, `↓` and `↔` add direct parents, direct children and siblings with a shared parent, respectively.
+`⇈` adds all ancestors and `⇊` adds all descendants. Adjacent `↑↑` or `↓↓` in one input have the same effect.
+The prefixes can be combined in any search field, including a column with no criterion of its own.
+
+The general search displays each column's prefixes in its value, for example `ticket:⇈⇊↔#104N`. Editing the value
+in either field synchronises it with the other. `↓↔` adds direct children of the matches and their siblings.
+`↔↓` also adds direct children of those siblings. `⇊↔` and `↔⇊` follow the same rule for all descendants.
+A button inserts a new arrow at the caret in the prefix or at the end of the prefix when the caret is in the criterion.
+
+Apply the prefixes to the full search. Tree-list projects match identities and the requested parent identities.
+For all-level searches, it follows the parent relation in batches under the mandatory scope. List also applies
+that scope to the expanded count and feed. For a class with several trees, include relatives across its declared
+parent relations.
 
 Draw links between objects present in the results. Keep milestones, checkpoints, special grouping and
 selective ancestor retrieval outside the scope. The implementation may choose how to represent
@@ -117,6 +129,7 @@ Cover the following cases.
 - A list with ordinary columns only, a tree column under another sort and a list sorted by tree.
 - Ascending and descending sorts and changes of sort column.
 - Search results that exclude some parents or include only deep rows.
+- Combined prefixes in several search fields, including a prefix-only field and a mandatory scope.
 - Several tree columns in one list.
 - Continuous branch rendering across several result batches.
 - Regression checks for ordinary list behaviour.
@@ -132,7 +145,7 @@ The feature is operational when a developer can do the following.
 5. Click its header to display a tree in business sort order.
 6. Reverse the sort using List's usual behaviour.
 7. Sort on another column and keep direct links between neighbouring rows.
-8. Filter the results while keeping only matching objects.
+8. Filter the results and optionally include direct parents, children or siblings.
 9. Scroll through a large list with continuous branch lines across batches.
 10. Change the hierarchy while preserving tree data consistency.
 

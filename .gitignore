@@ -1,6 +1,8 @@
 /build.d.ts
 /build.js
 /cjs/
+/search.d.ts
+/search.js
 /tree-lines.d.ts
 /tree-lines.js
 /tree-list.css

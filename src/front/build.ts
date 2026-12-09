@@ -1,4 +1,5 @@
 import { build }     from '@itrocks/build/build.js'
+import                    './search.js'
 import type { Line } from './tree-lines.js'
 import { TreeLines } from './tree-lines.js'
 
@@ -100,18 +101,19 @@ build<HTMLElement>('[data-tree-list]', anchor => {
 		}
 	}
 	rebuild()
+
+	table.addEventListener('table-column-change', event => {
+		const { cells } = (event as CustomEvent<{ cells: HTMLTableCellElement[] }>).detail
+		if (cells.some(cell => cell.querySelector(':scope > ' + marker))) {
+			rebuild()
+		}
+	})
 	table.addEventListener('table-feed', event => {
 		const { rows } = (event as CustomEvent<{ rows: HTMLTableRowElement[] }>).detail
 		for (const row of rows) {
 			if (row.parentElement === body) {
 				append(row, row.sectionRowIndex)
 			}
-		}
-	})
-	table.addEventListener('table-column-change', event => {
-		const { cells } = (event as CustomEvent<{ cells: HTMLTableCellElement[] }>).detail
-		if (cells.some(cell => cell.querySelector(':scope > ' + marker))) {
-			rebuild()
 		}
 	})
 })
